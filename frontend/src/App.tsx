@@ -9,7 +9,7 @@ import PerfilEditar from './pages/PerfilEditar';
 import PerfilPublico from './pages/PerfilPublico';
 import Vendas from './pages/Vendas';
 import Doacoes from './pages/Doacoes';
-import Cadastro from './pages/Cadastro';
+import AnuncioNovo from './pages/AnuncioNovo';
 import './styles/techmarket.css';
 
 function LoginView() {
@@ -61,7 +61,7 @@ export default function App() {
   return (
     <div className="app-shell">
       {token && (
-        <header className="site-header"><nav className="site-nav" aria-label="Navegação principal"><Link className="brand" to="/vendas"><span className="brand-mark">▥</span><span>TechMarket<small>IFPB · Cajazeiras</small></span></Link><div className="nav-links"><NavLink to="/vendas" className={({isActive}) => isActive ? 'nav-active' : ''}>Explorar vendas</NavLink><NavLink to="/doacoes" className={({isActive}) => isActive ? 'nav-active' : ''}>Doações</NavLink><NavLink to="/perfil" className={({isActive}) => isActive ? 'nav-active' : ''}>Meu perfil</NavLink></div><button className="logout-button" onClick={() => dispatch(logout())}>Sair</button></nav></header>
+        <header className="site-header"><nav className="site-nav" aria-label="Navegação principal"><Link className="brand" to="/vendas"><span className="brand-mark">▥</span><span>TechMarket<small>IFPB · Cajazeiras</small></span></Link><div className="nav-links"><NavLink to="/vendas" className={({isActive}) => isActive ? 'nav-active' : ''}>Explorar vendas</NavLink><NavLink to="/doacoes" className={({isActive}) => isActive ? 'nav-active' : ''}>Doações</NavLink><NavLink to="/perfil" className={({isActive}) => isActive ? 'nav-active' : ''}>Meu perfil</NavLink></div><button className="logout-button" onClick={() => dispatch(logout())}>Sair</button> <Link to="/anuncios/novo">+ Criar anúncio</Link></nav></header>
       )}
 
       <Routes>
@@ -74,6 +74,14 @@ export default function App() {
         <Route path="/perfil/editar" element={<RotaProtegida><PerfilEditar /></RotaProtegida>} />
         <Route path="/usuarios/:id" element={<RotaProtegida><PerfilPublico /></RotaProtegida>} />
         <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route
+          path="/anuncios/novo"
+          element={
+            <RotaProtegida>
+              <AnuncioNovo />
+            </RotaProtegida>
+          }
+        />
       </Routes>
     </div>
   );
