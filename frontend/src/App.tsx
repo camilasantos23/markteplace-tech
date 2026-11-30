@@ -40,9 +40,43 @@ function LoginView() {
   );
 }
 
+function AdminLoginView() {
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const { loading, error } = useAppSelector((state) => state.auth);
+
+  const handleAdminLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const action = await dispatch(loginThunk({ email, senha }));
+    if (loginThunk.fulfilled.match(action)) navigate('/admin');
+  };
+
+  return (
+    <main className="auth-layout">
+      <aside className="auth-brand">
+        <Link className="brand auth-brand-logo" to="/admin/login"><span className="brand-mark">▥</span><span>TechMarket<small>IFPB · Administração</small></span></Link>
+        <div className="auth-brand-copy"><span className="auth-kicker">ÁREA RESTRITA</span><h1>Painel Administrativo</h1><p>Acesso exclusivo para moderação e gestão da plataforma.</p></div>
+        <span className="auth-foot">IFPB Campus Cajazeiras · Projeto acadêmico</span>
+      </aside>
+      <section className="auth-panel"><div className="auth-form-wrap"><span className="form-eyebrow">ACESSO ADMINISTRATIVO</span><h2>Entrar como administrador</h2><p className="form-description">Informe suas credenciais de administração.</p>
+        <form onSubmit={handleAdminLogin} className="auth-form"><label>E-mail institucional<input type="email" placeholder="admin@ifpb.edu.br" value={email} onChange={e => setEmail(e.target.value)} required /></label><label>Senha<input type="password" placeholder="Digite sua senha" value={senha} onChange={e => setSenha(e.target.value)} required /></label>{error && <p className="form-error" role="alert">{error}</p>}<button type="submit" disabled={loading}>{loading ? 'Entrando...' : 'Entrar no painel →'}</button></form>
+        <p className="auth-bottom">Acesso de estudante? <Link to="/login">Ir para login acadêmico</Link></p>
+      </div></section>
+    </main>
+  );
+}
+
 function RotaProtegida({ children }: { children: React.ReactNode }) {
   const { token } = useAppSelector((state) => state.auth);
   if (!token) return <Navigate to="/login" replace />;
+  return <>{children}</>;
+}
+
+function RotaProtegidaAdmin({ children }: { children: React.ReactNode }) {
+  const { token } = useAppSelector((state) => state.auth);
+  if (!token) return <Navigate to="/admin/login" replace />;
   return <>{children}</>;
 }
 
@@ -65,23 +99,34 @@ export default function App() {
       )}
 
       <Routes>
+        {/* Rotas públicas */}
         <Route path="/login" element={<LoginView />} />
         <Route path="/cadastro" element={<Cadastro />} />
+        <Route path="/admin/login" element={<AdminLoginView />} />
+
+        {/* Rotas protegidas de Admin (sem sessão -> /admin/login) */}
+        <Route
+          path="/admin/*"
+          element={
+            <RotaProtegidaAdmin>
+              <div style={{ padding: '2rem' }}>
+                <h2>Painel Administrativo</h2>
+                <p>Bem-vindo à área de administração do TechMarket IFPB.</p>
+              </div>
+            </RotaProtegidaAdmin>
+          }
+        />
+
+        {/* Rotas protegidas de Estudante (sem sessão -> /login) */}
         <Route path="/vendas" element={<RotaProtegida><Vendas /></RotaProtegida>} />
         <Route path="/doacoes" element={<RotaProtegida><Doacoes /></RotaProtegida>} />
-        <Route path="/" element={<Navigate to={token ? "/vendas" : "/login"} replace />} />
         <Route path="/perfil" element={<RotaProtegida><Perfil /></RotaProtegida>} />
         <Route path="/perfil/editar" element={<RotaProtegida><PerfilEditar /></RotaProtegida>} />
         <Route path="/usuarios/:id" element={<RotaProtegida><PerfilPublico /></RotaProtegida>} />
+        <Route path="/anuncios/novo" element={<RotaProtegida><AnuncioNovo /></RotaProtegida>} />
+
+        <Route path="/" element={<Navigate to={token ? "/vendas" : "/login"} replace />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
-        <Route
-          path="/anuncios/novo"
-          element={
-            <RotaProtegida>
-              <AnuncioNovo />
-            </RotaProtegida>
-          }
-        />
       </Routes>
     </div>
   );
