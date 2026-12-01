@@ -1,0 +1,154 @@
+.header {
+  background: #ffffff;
+  border-bottom: 1px solid #e9edf5;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.nav {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 14px clamp(18px, 4vw, 54px);
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-decoration: none;
+  color: #101a32;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+}
+
+.brand small {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  color: #8190a9;
+  margin-top: 2px;
+}
+
+.brandMark {
+  width: 42px;
+  height: 42px;
+  background: #eaf0ff;
+  color: #2c5fe7;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+}
+
+.link {
+  padding: 10px 15px;
+  border-radius: 10px;
+  text-decoration: none;
+  color: #63718a;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.15s, color 0.15s;
+}
+
+.link:hover {
+  background: #f2f5fc;
+  color: #18233d;
+}
+
+.linkActive {
+  background: #edf3ff;
+  color: #2d60e8;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ctaButton {
+  background: #2d60e8;
+  color: #ffffff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 10px;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(45, 96, 232, 0.2);
+  transition: background 0.15s, transform 0.1s;
+}
+
+.ctaButton:hover {
+  background: #224ec7;
+  transform: translateY(-1px);
+}
+
+.userName {
+  font-size: 13px;
+  font-weight: 600;
+  color: #475572;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logoutButton {
+  border: 1px solid #dfe5f0;
+  background: #ffffff;
+  color: #475572;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.logoutButton:hover {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #bd2c4a;
+}
+
+@media (max-width: 850px) {
+  .nav {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .links {
+    order: 3;
+    flex-basis: 100%;
+    overflow-x: auto;
+    padding-top: 6px;
+    border-top: 1px solid #f1f4fa;
+  }
+
+  .link {
+    white-space: nowrap;
+  }
+
+  .actions {
+    margin-left: auto;
+  }
+
+  .userName {
+    display: none;
+  }
+}
