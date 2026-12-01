@@ -1,8 +1,8 @@
-// src/pages/PerfilPublico.tsx
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { getPerfilUsuario, type PerfilDetalhe } from '../api/perfil';
-import type { Anuncio } from '../types';
+import CardAnuncio from '../components/anuncios/CardAnuncio';
+import styles from './PerfilPublico.module.css';
 
 export default function PerfilPublico() {
   const { id } = useParams<{ id: string }>();
@@ -23,93 +23,69 @@ export default function PerfilPublico() {
     setErro(null);
 
     getPerfilUsuario(idNum)
-      .then((data) => {
-        if (!cancelado) setDados(data);
-      })
+      .then((data) => { if (!cancelado) setDados(data); })
       .catch((err) => {
         if (!cancelado) {
-          const status = err.response?.status;
-          setErro(
-            status === 404
-              ? 'Usuário não encontrado.'
-              : err.response?.data?.mensagem ?? 'Erro ao carregar perfil.',
-          );
+          setErro(err.response?.status === 404 ? 'Usuário não encontrado.' : err.response?.data?.mensagem ?? 'Erro ao carregar perfil.');
         }
       })
-      .finally(() => {
-        if (!cancelado) setLoading(false);
-      });
+      .finally(() => { if (!cancelado) setLoading(false); });
 
-    return () => {
-      cancelado = true;
-    };
+    return () => { cancelado = true; };
   }, [id]);
 
-  if (loading) return <p style={{ padding: 20 }}>Carregando perfil...</p>;
-  if (erro) return <p style={{ padding: 20, color: 'red' }}>{erro}</p>;
+  if (loading) return <p style={{ padding: 40, textAlign: 'center' }}>Carregando perfil...</p>;
+  if (erro) return <p style={{ padding: 40, textAlign: 'center', color: 'red' }}>{erro}</p>;
   if (!dados) return null;
 
   const { usuario, anuncios } = dados;
+  const anunciosAtivos = anuncios.filter((a) => a.estado === 'ativo');
 
   return (
-    <div style={{ padding: 20, fontFamily: 'sans-serif' }}>
-      <div style={{ display: 'flex', gap: 20, alignItems: 'center', marginBottom: 20 }}>
+    <div className={styles.container}>
+      <div className={styles.headerCard}>
         <img
-          src={usuario.fotoUrl ?? 'https://via.placeholder.com/100?text=Sem+Foto'}
+          src={usuario.fotoUrl ?? 'https://via.placeholder.com/150'}
           alt={usuario.nome}
-          style={{ width: 100, height: 100, borderRadius: '50%', objectFit: 'cover' }}
+          className={styles.avatar}
         />
-        <div>
+        <div className={styles.info}>
           <h2>{usuario.nome}</h2>
           <p>
             <strong>Curso:</strong>{' '}
-            {typeof usuario.curso === 'object' && usuario.curso !== null
-              ? usuario.curso.nome
-              : usuario.curso ?? '—'}
+            {typeof usuario.curso === 'object' && usuario.curso !== null ? usuario.curso.nome : usuario.curso ?? '—'}
           </p>
           <p><strong>Contato:</strong> {usuario.telefone ?? 'Não informado'}</p>
         </div>
       </div>
 
-      <hr />
+      <hr className={styles.divisor} />
 
-      <h2>Anúncios ativos de {usuario.nome}</h2>
-      {anuncios.filter((a) => a.estado === 'ativo').length === 0 ? (
-        <p>Este estudante não possui anúncios ativos no momento.</p>
+      <h2 className={styles.tituloSecao}>Anúncios ativos de {usuario.nome}</h2>
+      
+      {anunciosAtivos.length === 0 ? (
+        <div className={styles.vazio}>
+          <p>Este estudante não possui anúncios ativos no momento.</p>
+        </div>
       ) : (
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
-            gap: 15,
-          }}
-        >
-          {anuncios
-            .filter((a) => a.estado === 'ativo')
-            .map((a: Anuncio) => (
-              <Link
-                key={a.id}
-                to={`/anuncios/${a.id}`}
-                style={{ textDecoration: 'none', color: 'inherit' }}
-              >
-                <div style={{ border: '1px solid #ccc', borderRadius: 8, padding: 10 }}>
-                  {a.fotos?.[0] && (
-                    <img
-                      src={a.fotos.find((f) => f.capa)?.url ?? a.fotos[0].url}
-                      alt={a.titulo}
-                      style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 6 }}
-                    />
-                  )}
-                  <h3 style={{ margin: '8px 0 4px' }}>{a.titulo}</h3>
-                  <p style={{ margin: 0 }}>Modalidade: {a.modalidade}</p>
-                  {a.precoCentavos != null && (
-                    <p style={{ margin: 0 }}>
-                      <strong>R$ {(a.precoCentavos / 100).toFixed(2)}</strong>
-                    </p>
-                  )}
-                </div>
-              </Link>
-            ))}
+        <div className={styles.grid}>
+          {anunciosAtivos.map((a) => (
+            <CardAnuncio 
+              key={a.id} 
+              anuncio={{
+                id: a.id,
+                titulo: a.titulo,
+                modalidade: a.modalidade,
+                preco: a.precoCentavos ? a.precoCentavos / 100 : null,
+                estado: a.estado,
+                estadoConservacao: a.estadoConservacao,
+                categoria: a.categoria,
+                capaUrl: a.fotos?.find(f => f.capa)?.url ?? a.fotos?.[0]?.url ?? '',
+                anunciante: { id: usuario.id, nome: usuario.nome },
+                publicadoEm: a.criadoEm
+              }} 
+            />
+          ))}
         </div>
       )}
     </div>

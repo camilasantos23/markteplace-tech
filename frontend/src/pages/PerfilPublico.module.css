@@ -1,0 +1,65 @@
+.container {
+  background-color: #f5f7fc;
+  min-height: 100vh;
+  padding: 40px;
+  font-family: 'Inter', sans-serif;
+  color: #1b2943;
+}
+
+.headerCard {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  background-color: #ffffff;
+  padding: 30px;
+  border-radius: 16px;
+  border: 1px solid #d0e8f2;
+  box-shadow: 0 8px 24px rgba(60, 30, 30, 0.08);
+  margin-bottom: 40px;
+}
+
+.avatar {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 3px solid #dce7ff;
+  object-fit: cover;
+  background: #eaf0ff;
+}
+
+.info h2 {
+  font-size: 2rem;
+  margin: 0 0 10px 0;
+}
+
+.info p {
+  color: #6c7b92;
+  margin: 5px 0;
+  font-size: 1.1rem;
+}
+
+.divisor {
+  border: none;
+  border-top: 2px solid #dce7ff;
+  margin: 40px 0;
+}
+
+.tituloSecao {
+  font-size: 1.8rem;
+  margin-bottom: 20px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 25px;
+}
+
+.vazio {
+  padding: 40px;
+  background: #fff;
+  border-radius: 16px;
+  text-align: center;
+  color: #6c7b92;
+  border: 1px dashed #dce7ff;
+}
