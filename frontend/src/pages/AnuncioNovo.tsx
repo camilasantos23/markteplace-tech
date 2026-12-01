@@ -100,7 +100,7 @@ export default function AnuncioNovo() {
     formData.append('descricao', descricao.trim());
     formData.append('modalidade', modalidade);
     formData.append('estadoConservacao', conservacao);
-    formData.append('categoriaId', categoriaId);
+    formData.append('categoriaId', String(Number(categoriaId)));
     formData.append('localEntrega', localEntrega.trim());
 
     if (modalidade === 'venda') {

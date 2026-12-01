@@ -37,6 +37,7 @@
     "vitest": "latest",
     "@vitest/browser-playwright": "latest",
     "@vitest/coverage-v8": "latest",
-    "playwright": "latest"
+    "playwright": "latest",
+    "react-docgen": "^8.0.2"
   }
 }

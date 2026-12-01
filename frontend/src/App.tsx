@@ -11,6 +11,8 @@ import Vendas from './pages/Vendas';
 import Doacoes from './pages/Doacoes';
 import AnuncioNovo from './pages/AnuncioNovo';
 import './styles/techmarket.css';
+import AnuncioDetalhe from './pages/AnuncioDetalhe';
+import AnuncioEditar from './pages/AnuncioEditar';
 
 function LoginView() {
   const [email, setEmail] = useState('');
@@ -116,7 +118,8 @@ export default function App() {
             </RotaProtegidaAdmin>
           }
         />
-
+      <Route path="/anuncios/:id" element={<RotaProtegida><AnuncioDetalhe /></RotaProtegida>} />
+      <Route path="/anuncios/:id/editar" element={<RotaProtegida><AnuncioEditar /></RotaProtegida>} />
         {/* Rotas protegidas de Estudante (sem sessão -> /login) */}
         <Route path="/vendas" element={<RotaProtegida><Vendas /></RotaProtegida>} />
         <Route path="/doacoes" element={<RotaProtegida><Doacoes /></RotaProtegida>} />

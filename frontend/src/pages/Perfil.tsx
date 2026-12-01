@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useAppDispatch } from '../store';
+import { alterarEstadoAnuncioThunk } from '../store/slices/anunciosSlice';
 import { getMeuPerfil, type PerfilDetalhe } from '../api/perfil';
+import CardMeuAnuncio from '../components/anuncios/CardMeuAnuncio';
 import styles from './Perfil.module.css'; 
 
 export default function Perfil() {
+  const dispatch = useAppDispatch();
   const [dados, setDados] = useState<PerfilDetalhe | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -15,6 +19,20 @@ export default function Perfil() {
       .finally(() => setLoading(false));
   }, []);
 
+  const handleAlterarEstado = async (id: number, novoEstado: any) => {
+    const action = await dispatch(alterarEstadoAnuncioThunk({ id, estado: novoEstado }));
+    if (alterarEstadoAnuncioThunk.fulfilled.match(action)) {
+      // Atualiza a lista localmente para refletir na tela sem recarregar
+      setDados((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          anuncios: prev.anuncios.map((a) => a.id === id ? { ...a, estado: novoEstado } : a)
+        };
+      });
+    }
+  };
+
   if (loading) return <p style={{ padding: 20, color: '#fff', backgroundColor: '#1a0b2e', minHeight: '100vh' }}>Carregando...</p>;
   if (erro) return <p style={{ padding: 20, color: 'red', backgroundColor: '#1a0b2e', minHeight: '100vh' }}>{erro}</p>;
   if (!dados) return null;
@@ -23,7 +41,6 @@ export default function Perfil() {
 
   return (
     <div className={styles.container}>
-      
       <div className={styles.perfilHeader}>
         <img
           src={usuario.fotoUrl ?? 'https://via.placeholder.com/150/2d144b/d4af37?text=Sem+Foto'}
@@ -51,33 +68,13 @@ export default function Perfil() {
         <p style={{ color: '#b8a6c9' }}>Nenhum anúncio cadastrado.</p>
       ) : (
         <div className={styles.gridAnuncios}>
-          {anuncios.map((a) => {
-            const fotoCapa = a.fotos?.find((f) => f.capa)?.url;
-            const primeiraFoto = a.fotos?.[0]?.url;
-            const urlImagem = fotoCapa || primeiraFoto || 'https://via.placeholder.com/300x180/2d144b/b8a6c9?text=Sem+Foto';
-
-            return (
-              <div key={a.id} className={styles.card}>
-                
-                <img 
-                  src={urlImagem} 
-                  alt={a.titulo} 
-                  className={styles.cardImagem}
-                />
-
-                <div className={styles.cardConteudo}>
-                  <h3>{a.titulo}</h3>
-                  <p>Modalidade: {a.modalidade}</p>
-                  
-                  {a.precoCentavos != null && (
-                    <p className={styles.preco}>R$ {(a.precoCentavos / 100).toFixed(2).replace('.', ',')}</p>
-                  )}
-                  
-                  <span className={styles.badgeEstado}>{a.estado}</span>
-                </div>
-              </div>
-            );
-          })}
+          {anuncios.map((a) => (
+            <CardMeuAnuncio 
+              key={a.id} 
+              anuncio={a} 
+              onAlterarEstado={handleAlterarEstado} 
+            />
+          ))}
         </div>
       )}
     </div>
