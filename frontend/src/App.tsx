@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Routes, Route, Navigate, Link, NavLink, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Link, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from './store';
-import { loginThunk, restaurarSessaoThunk, logout } from './store/slices/authSlice';
+import { loginThunk, restaurarSessaoThunk } from './store/slices/authSlice';
 
 import Cadastro from './pages/Cadastro';
 import Perfil from './pages/Perfil';
@@ -10,6 +10,7 @@ import PerfilPublico from './pages/PerfilPublico';
 import Vendas from './pages/Vendas';
 import Doacoes from './pages/Doacoes';
 import AnuncioNovo from './pages/AnuncioNovo';
+import Navbar from './components/layout/Navbar';
 import './styles/techmarket.css';
 import AnuncioDetalhe from './pages/AnuncioDetalhe';
 import AnuncioEditar from './pages/AnuncioEditar';
@@ -96,9 +97,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {token && (
-        <header className="site-header"><nav className="site-nav" aria-label="Navegação principal"><Link className="brand" to="/vendas"><span className="brand-mark">▥</span><span>TechMarket<small>IFPB · Cajazeiras</small></span></Link><div className="nav-links"><NavLink to="/vendas" className={({isActive}) => isActive ? 'nav-active' : ''}>Explorar vendas</NavLink><NavLink to="/doacoes" className={({isActive}) => isActive ? 'nav-active' : ''}>Doações</NavLink><NavLink to="/perfil" className={({isActive}) => isActive ? 'nav-active' : ''}>Meu perfil</NavLink></div><button className="logout-button" onClick={() => dispatch(logout())}>Sair</button> <Link to="/anuncios/novo">+ Criar anúncio</Link></nav></header>
-      )}
+      {token && <Navbar />}
 
       <Routes>
         {/* Rotas públicas */}
