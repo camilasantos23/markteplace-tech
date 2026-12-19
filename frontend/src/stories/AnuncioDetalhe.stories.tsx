@@ -3,10 +3,12 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import anunciosReducer from '../store/slices/anunciosSlice';
+import authReducer from '../store/slices/authSlice';
+import interessesReducer from '../store/slices/interessesSlice';
 import AnuncioDetalhe from '../pages/AnuncioDetalhe';
 
 const mockStore = configureStore({
-  reducer: { anuncios: anunciosReducer },
+  reducer: { anuncios: anunciosReducer, auth: authReducer, interesses: interessesReducer },
   preloadedState: {
     anuncios: { 
       atual: null, 

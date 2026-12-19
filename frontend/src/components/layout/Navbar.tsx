@@ -43,6 +43,13 @@ export default function Navbar() {
             Doações
           </NavLink>
 
+          {usuario?.papel === 'estudante' && (
+            <NavLink to="/interesses" className={({ isActive }) =>
+              `${styles.link} ${isActive ? styles.linkActive : ''}`}>
+              Meus interesses
+            </NavLink>
+          )}
+
           <NavLink
             to="/perfil"
             className={({ isActive }) =>

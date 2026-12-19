@@ -1,7 +1,10 @@
 package br.edu.ifpb.marketplace.anuncio;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,7 +18,8 @@ class AnuncioRepositorio {
             SELECT a.id, a.usuario_id, u.nome AS usuario_nome,
                    a.categoria_id, c.nome AS categoria_nome, c.slug AS categoria_slug,
                    a.titulo, a.descricao, a.modalidade, a.preco_centavos, a.estado_conservacao,
-                   a.local_entrega, a.estado, a.publicado_em, a.atualizado_em, f.chave AS capa_chave
+                   a.local_entrega, a.estado, a.publicado_em, a.atualizado_em,
+                   a.removido_em, a.motivo_remocao, f.chave AS capa_chave
               FROM anuncio a
               JOIN usuario u ON u.id = a.usuario_id
               JOIN categoria c ON c.id = a.categoria_id
@@ -23,6 +27,8 @@ class AnuncioRepositorio {
             """;
 
     private static final String AGORA = "strftime('%Y-%m-%dT%H:%M:%SZ', 'now')";
+
+    private static final String TITULO_SEM_ACENTOS = sqlSemAcentos("a.titulo");
 
     private final JdbcClient jdbc;
 
@@ -57,8 +63,16 @@ class AnuncioRepositorio {
 
     private static String where(FiltroAnuncios filtro, List<Object> params) {
         var condicoes = new ArrayList<String>();
-        if (filtro.apenasAtivos()) {
-            condicoes.add("a.estado = 'ativo'");
+        if (!filtro.incluirRemovidos()) {
+            condicoes.add("a.removido_em IS NULL");
+        }
+        if (filtro.estado() != null) {
+            condicoes.add("a.estado = ?");
+            params.add(filtro.estado().name());
+        }
+        if (filtro.busca() != null && !filtro.busca().isBlank()) {
+            condicoes.add("instr(" + TITULO_SEM_ACENTOS + ", ?) > 0");
+            params.add(semAcentos(filtro.busca().trim()));
         }
         if (filtro.modalidade() != null) {
             condicoes.add("a.modalidade = ?");
@@ -81,6 +95,26 @@ class AnuncioRepositorio {
             params.add(filtro.usuarioId());
         }
         return condicoes.isEmpty() ? "" : " WHERE " + String.join(" AND ", condicoes);
+    }
+
+    /** O lower() do SQLite só converte ASCII; as letras acentuadas são trocadas uma a uma. */
+    private static String sqlSemAcentos(String coluna) {
+        String sql = "lower(" + coluna + ")";
+        for (char letra : "áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ".toCharArray()) {
+            sql = "replace(" + sql + ", '" + letra + "', '" + semAcentos(String.valueOf(letra)) + "')";
+        }
+        return sql;
+    }
+
+    private static String semAcentos(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
+    }
+
+    List<AnuncioRegistro> porIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql(SELECT + " WHERE a.id IN (:ids)").param("ids", ids).query(AnuncioRegistro.class).list();
     }
 
     Optional<AnuncioRegistro> porId(long id) {
@@ -124,6 +158,12 @@ class AnuncioRepositorio {
     void atualizarEstado(long id, EstadoAnuncio estado) {
         jdbc.sql("UPDATE anuncio SET estado = ?, atualizado_em = " + AGORA + " WHERE id = ?")
                 .params(estado.name(), id)
+                .update();
+    }
+
+    void remover(long id, String motivo) {
+        jdbc.sql("UPDATE anuncio SET removido_em = " + AGORA + ", motivo_remocao = ? WHERE id = ?")
+                .params(motivo, id)
                 .update();
     }
 

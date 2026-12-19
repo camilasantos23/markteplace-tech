@@ -19,5 +19,7 @@ record AnuncioRegistro(
         EstadoAnuncio estado,
         String publicadoEm,
         String atualizadoEm,
+        String removidoEm,
+        String motivoRemocao,
         String capaChave) {
 }

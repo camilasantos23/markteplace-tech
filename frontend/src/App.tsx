@@ -14,6 +14,7 @@ import Navbar from './components/layout/Navbar';
 import './styles/techmarket.css';
 import AnuncioDetalhe from './pages/AnuncioDetalhe';
 import AnuncioEditar from './pages/AnuncioEditar';
+import Interesses from './pages/Interesses';
 
 function LoginView() {
   const [email, setEmail] = useState('');
@@ -122,6 +123,7 @@ export default function App() {
         {/* Rotas protegidas de Estudante (sem sessão -> /login) */}
         <Route path="/vendas" element={<RotaProtegida><Vendas /></RotaProtegida>} />
         <Route path="/doacoes" element={<RotaProtegida><Doacoes /></RotaProtegida>} />
+        <Route path="/interesses" element={<RotaProtegida><Interesses /></RotaProtegida>} />
         <Route path="/perfil" element={<RotaProtegida><Perfil /></RotaProtegida>} />
         <Route path="/perfil/editar" element={<RotaProtegida><PerfilEditar /></RotaProtegida>} />
         <Route path="/usuarios/:id" element={<RotaProtegida><PerfilPublico /></RotaProtegida>} />

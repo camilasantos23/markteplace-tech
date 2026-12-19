@@ -1,11 +1,13 @@
 package br.edu.ifpb.marketplace.anuncio;
 
-/** Filtros da busca e da lista de anúncios de um usuário. Campos nulos não filtram. */
+/** Filtros das listagens de anúncios. Campos nulos não filtram. {@code busca} procura no título. */
 record FiltroAnuncios(
         Modalidade modalidade,
         String categoriaSlug,
         Long precoMinCentavos,
         Long precoMaxCentavos,
         Long usuarioId,
-        boolean apenasAtivos) {
+        EstadoAnuncio estado,
+        String busca,
+        boolean incluirRemovidos) {
 }
