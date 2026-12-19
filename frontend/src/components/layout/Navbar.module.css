@@ -126,7 +126,7 @@
   color: #bd2c4a;
 }
 
-@media (max-width: 850px) {
+@media (max-width: 1100px) {
   .nav {
     gap: 12px;
     flex-wrap: wrap;

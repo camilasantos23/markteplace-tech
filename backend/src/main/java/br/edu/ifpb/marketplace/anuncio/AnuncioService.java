@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -68,27 +69,64 @@ public class AnuncioService {
         // Sem direção: mais recentes primeiro na data, menor preço primeiro no preço
         Direcao d = direcao != null ? direcao : (o == Ordem.preco ? Direcao.asc : Direcao.desc);
         var filtro = new FiltroAnuncios(modalidade, categoria, centavosArredondadoParaCima(precoMin),
-                centavosArredondadoParaBaixo(precoMax), null, true);
+                centavosArredondadoParaBaixo(precoMax), null, EstadoAnuncio.ativo, null, false);
         return pagina(filtro, o, d, paginacao);
     }
 
-    /** Anúncios de um estudante: o dono vê todos; os demais, só os ativos. */
+    /** Anúncios de um estudante: o dono vê todos, até os removidos; os demais, só os ativos. */
     public Pagina<AnuncioResumo> doUsuario(long usuarioId, long quemPede, Paginacao paginacao) {
         usuarios.perfil(usuarioId);
-        var filtro = new FiltroAnuncios(null, null, null, null, usuarioId, usuarioId != quemPede);
+        boolean dono = usuarioId == quemPede;
+        var filtro = new FiltroAnuncios(null, null, null, null, usuarioId, dono ? null : EstadoAnuncio.ativo, null,
+                dono);
         return pagina(filtro, Ordem.data, Direcao.desc, paginacao);
     }
 
-    public AnuncioDetalhe detalhe(long id) {
-        AnuncioRegistro a = anuncios.porId(id)
-                .orElseThrow(() -> ErroApi.naoEncontrado("Anúncio não encontrado."));
-        List<FotoAnuncio> fotos = anuncios.fotos(id).stream()
+    /** Listagem do administrador: anúncios de todos, em qualquer estado, menos os removidos. */
+    public Pagina<AnuncioResumo> paraModeracao(Modalidade modalidade, String categoria, EstadoAnuncio estado,
+            String busca, Direcao direcao, Paginacao paginacao) {
+        var filtro = new FiltroAnuncios(modalidade, categoria, null, null, null, estado, busca, false);
+        return pagina(filtro, Ordem.data, direcao == null ? Direcao.desc : direcao, paginacao);
+    }
+
+    /** Resumos por id, inclusive de anúncios removidos (sem o motivo, que é só do dono). */
+    public Map<Long, AnuncioResumo> resumos(Collection<Long> ids) {
+        return anuncios.porIds(ids).stream()
+                .collect(Collectors.toMap(AnuncioRegistro::id, a -> resumo(a, false)));
+    }
+
+    /** Resumo de um anúncio que não foi removido. */
+    public AnuncioResumo resumoDisponivel(long id) {
+        return resumo(disponivel(id), false);
+    }
+
+    /** Um anúncio removido só existe para o dono. */
+    public AnuncioDetalhe detalhe(long id, long quemPede) {
+        AnuncioRegistro a = registro(id);
+        if (a.removidoEm() != null && a.usuarioId() != quemPede) {
+            throw naoEncontrado();
+        }
+        return detalhe(a);
+    }
+
+    public AnuncioDetalhe detalheParaModeracao(long id) {
+        return detalhe(disponivel(id));
+    }
+
+    @Transactional
+    public void remover(long id, String motivo) {
+        disponivel(id);
+        anuncios.remover(id, motivo);
+    }
+
+    private AnuncioDetalhe detalhe(AnuncioRegistro a) {
+        List<FotoAnuncio> fotos = anuncios.fotos(a.id()).stream()
                 .map(f -> new FotoAnuncio(f.id(), armazenamento.url(f.chave()), f.capa()))
                 .toList();
         return new AnuncioDetalhe(a.id(), a.titulo(), a.descricao(), a.modalidade(), reais(a.precoCentavos()),
                 a.estado(), a.estadoConservacao(), categoria(a), a.localEntrega(), armazenamento.url(a.capaChave()),
                 fotos, usuarios.perfil(a.usuarioId()), Instant.parse(a.publicadoEm()),
-                Instant.parse(a.atualizadoEm()));
+                Instant.parse(a.atualizadoEm()), a.removidoEm() != null, a.motivoRemocao());
     }
 
     @Transactional
@@ -108,7 +146,7 @@ public class AnuncioService {
         for (int i = 0; i < chaves.size(); i++) {
             anuncios.inserirFoto(id, chaves.get(i), i, i == capa);
         }
-        return detalhe(id);
+        return detalhe(registro(id));
     }
 
     @Transactional
@@ -160,7 +198,7 @@ public class AnuncioService {
         }
         // Os arquivos retirados só saem do bucket se a edição for gravada
         aoConfirmar(() -> removidas.forEach(armazenamento::remover));
-        return detalhe(id);
+        return detalhe(registro(id));
     }
 
     @Transactional
@@ -172,29 +210,47 @@ public class AnuncioService {
                     : "Em doações, o estado final é 'concluido'.");
         }
         anuncios.atualizarEstado(id, estado);
-        return detalhe(id);
+        return detalhe(registro(id));
     }
 
     private Pagina<AnuncioResumo> pagina(FiltroAnuncios filtro, Ordem ordem, Direcao direcao, Paginacao paginacao) {
         long total = anuncios.contar(filtro);
         List<AnuncioResumo> itens = anuncios.buscar(filtro, ordem, direcao, paginacao.offset(), paginacao.tamanho())
                 .stream()
-                .map(this::resumo)
+                .map(a -> resumo(a, filtro.incluirRemovidos()))
                 .toList();
         return Pagina.de(itens, paginacao, total);
     }
 
-    private AnuncioResumo resumo(AnuncioRegistro a) {
+    private AnuncioResumo resumo(AnuncioRegistro a, boolean paraODono) {
         return new AnuncioResumo(a.id(), a.titulo(), a.modalidade(), reais(a.precoCentavos()), a.estado(),
                 a.estadoConservacao(), categoria(a), armazenamento.url(a.capaChave()),
-                new AnuncianteResumo(a.usuarioId(), a.usuarioNome()), Instant.parse(a.publicadoEm()));
+                new AnuncianteResumo(a.usuarioId(), a.usuarioNome()), Instant.parse(a.publicadoEm()),
+                a.removidoEm() != null, paraODono ? a.motivoRemocao() : null);
+    }
+
+    private AnuncioRegistro registro(long id) {
+        return anuncios.porId(id).orElseThrow(AnuncioService::naoEncontrado);
+    }
+
+    private AnuncioRegistro disponivel(long id) {
+        return anuncios.porId(id).filter(a -> a.removidoEm() == null).orElseThrow(AnuncioService::naoEncontrado);
+    }
+
+    private static ErroApi naoEncontrado() {
+        return ErroApi.naoEncontrado("Anúncio não encontrado.");
     }
 
     private AnuncioRegistro doDono(long usuarioId, long id, String acao) {
-        AnuncioRegistro anuncio = anuncios.porId(id)
-                .orElseThrow(() -> ErroApi.naoEncontrado("Anúncio não encontrado."));
+        AnuncioRegistro anuncio = registro(id);
         if (anuncio.usuarioId() != usuarioId) {
+            if (anuncio.removidoEm() != null) {
+                throw naoEncontrado();
+            }
             throw ErroApi.proibido("Só o anunciante pode " + acao + " este anúncio.");
+        }
+        if (anuncio.removidoEm() != null) {
+            throw ErroApi.proibido("Este anúncio foi removido pelo administrador.");
         }
         return anuncio;
     }

@@ -18,5 +18,7 @@ public record AnuncioResumo(
         Categoria categoria,
         @Schema(description = "URL assinada da foto de capa, válida por 1 hora") String capaUrl,
         AnuncianteResumo anunciante,
-        Instant publicadoEm) {
+        Instant publicadoEm,
+        @Schema(description = "Se o administrador removeu o anúncio") boolean removido,
+        @Schema(description = "Só para o dono de um anúncio removido", nullable = true) String motivoRemocao) {
 }

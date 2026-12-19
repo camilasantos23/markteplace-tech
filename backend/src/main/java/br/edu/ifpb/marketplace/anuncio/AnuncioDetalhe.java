@@ -24,5 +24,7 @@ public record AnuncioDetalhe(
         @Schema(description = "Fotos na ordem de exibição") List<FotoAnuncio> fotos,
         Perfil anunciante,
         Instant publicadoEm,
-        Instant atualizadoEm) {
+        Instant atualizadoEm,
+        @Schema(description = "Se o administrador removeu o anúncio") boolean removido,
+        @Schema(description = "Só para o dono de um anúncio removido", nullable = true) String motivoRemocao) {
 }
