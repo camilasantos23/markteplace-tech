@@ -1,18 +1,19 @@
 import { api } from './client';
-import type { Usuario, Anuncio, Paginado } from '../types';
+import type { Usuario, Paginado } from '../types';
+import type { AnuncioResumo } from '../types/anuncioBusca';
 
 export interface PerfilDetalhe {
   usuario: Usuario;
-  anuncios: Anuncio[];
+  anuncios: AnuncioResumo[];
 }
 
 
 export const getMeuPerfil = async (): Promise<PerfilDetalhe> => {
   const { data: usuario } = await api.get<Usuario>('/usuarios/eu');
   
-  let anuncios: Anuncio[] = [];
+  let anuncios: AnuncioResumo[] = [];
   try {
-    const response = await api.get<Paginado<Anuncio> | Anuncio[]>(`/usuarios/${usuario.id}/anuncios`);
+    const response = await api.get<Paginado<AnuncioResumo> | AnuncioResumo[]>(`/usuarios/${usuario.id}/anuncios`);
     if (Array.isArray(response.data)) {
       anuncios = response.data;
     } else {
@@ -28,9 +29,9 @@ export const getMeuPerfil = async (): Promise<PerfilDetalhe> => {
 export const getPerfilUsuario = async (id: number): Promise<PerfilDetalhe> => {
   const { data: usuario } = await api.get<Usuario>(`/usuarios/${id}`);
   
-  let anuncios: Anuncio[] = [];
+  let anuncios: AnuncioResumo[] = [];
   try {
-    const response = await api.get<Paginado<Anuncio> | Anuncio[]>(`/usuarios/${id}/anuncios`);
+    const response = await api.get<Paginado<AnuncioResumo> | AnuncioResumo[]>(`/usuarios/${id}/anuncios`);
     
     if (Array.isArray(response.data)) {
       anuncios = response.data;

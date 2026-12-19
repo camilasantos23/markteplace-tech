@@ -1,17 +1,19 @@
 import { Link } from 'react-router-dom';
-import type { Anuncio } from '../../types';
+import type { AnuncioResumo } from '../../types/anuncioBusca';
 import styles from './CardMeuAnuncio.module.css';
 
 interface CardMeuAnuncioProps {
-  anuncio: Anuncio;
-  onAlterarEstado: (id: number, novoEstado: Anuncio['estado']) => void;
+  anuncio: AnuncioResumo;
+  onAlterarEstado: (id: number, novoEstado: AnuncioResumo['estado']) => void;
 }
 
 export default function CardMeuAnuncio({ anuncio, onAlterarEstado }: CardMeuAnuncioProps) {
-  const fotoUrl = anuncio.fotos?.find((f) => f.capa)?.url ?? anuncio.fotos?.[0]?.url ?? 'https://via.placeholder.com/300x180/2d144b/b8a6c9?text=Sem+Foto';
-  const precoFormatado = anuncio.precoCentavos 
-    ? `R$ ${(anuncio.precoCentavos / 100).toFixed(2).replace('.', ',')}`
-    : 'Gratuito';
+  const fotoUrl = anuncio.capaUrl?.trim();
+  const precoFormatado = anuncio.modalidade === 'doacao'
+    ? 'Gratuito'
+    : typeof anuncio.preco === 'number' && Number.isFinite(anuncio.preco)
+      ? anuncio.preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+      : 'Preço indisponível';
   const estados: Record<string, string> = {
     ativo: 'Ativo', pausado: 'Pausado', reservado: 'Reservado', 
     vendido: 'Vendido', concluido: 'Concluído'
@@ -19,7 +21,13 @@ export default function CardMeuAnuncio({ anuncio, onAlterarEstado }: CardMeuAnun
 
   return (
     <div className={styles.card}>
-      <img src={fotoUrl} alt={anuncio.titulo} className={styles.imagem} />
+      {fotoUrl ? (
+        <img src={fotoUrl} alt={anuncio.titulo} className={styles.imagem} loading="lazy" />
+      ) : (
+        <div className={styles.imagem} style={{ display: 'grid', placeItems: 'center' }} role="img" aria-label="Anúncio sem foto">
+          Sem foto
+        </div>
+      )}
       
       <div className={styles.conteudo}>
         <h3 className={styles.titulo}>{anuncio.titulo}</h3>
@@ -37,7 +45,7 @@ export default function CardMeuAnuncio({ anuncio, onAlterarEstado }: CardMeuAnun
           <select 
             className={styles.selectEstado}
             value={anuncio.estado}
-            onChange={(e) => onAlterarEstado(anuncio.id, e.target.value as Anuncio['estado'])}
+            onChange={(e) => onAlterarEstado(anuncio.id, e.target.value as AnuncioResumo['estado'])}
           >
             <option value="ativo">Ativo</option>
             <option value="pausado">Pausado</option>

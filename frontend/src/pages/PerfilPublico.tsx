@@ -72,18 +72,7 @@ export default function PerfilPublico() {
           {anunciosAtivos.map((a) => (
             <CardAnuncio 
               key={a.id} 
-              anuncio={{
-                id: a.id,
-                titulo: a.titulo,
-                modalidade: a.modalidade,
-                preco: a.precoCentavos ? a.precoCentavos / 100 : null,
-                estado: a.estado,
-                estadoConservacao: a.estadoConservacao,
-                categoria: a.categoria,
-                capaUrl: a.fotos?.find(f => f.capa)?.url ?? a.fotos?.[0]?.url ?? '',
-                anunciante: { id: usuario.id, nome: usuario.nome },
-                publicadoEm: a.criadoEm
-              }} 
+              anuncio={a} 
             />
           ))}
         </div>
