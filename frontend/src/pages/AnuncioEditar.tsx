@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store';
 import { buscarAnuncioThunk, editarAnuncioThunk, limparAnuncio } from '../store/slices/anunciosSlice';
 import { listarCategorias } from '../api/anunciosBusca';
-import type { Categoria, Modalidade, EstadoConservacao, FotoAnuncio } from '../types';
+import type { Categoria, Modalidade, EstadoConservacao } from '../types';
 import styles from './AnuncioNovo.module.css'; 
 
 interface FotoLocal {
@@ -50,7 +50,10 @@ export default function AnuncioEditar() {
       setTitulo(anuncio.titulo);
       setDescricao(anuncio.descricao);
       setModalidade(anuncio.modalidade);
-      setPreco(anuncio.precoCentavos ? (anuncio.precoCentavos / 100).toString() : '');
+      // O detalhe da API envia o preço em reais (preco).
+      const detalhe = anuncio as typeof anuncio & { preco?: number | null };
+      const precoReais = detalhe.preco ?? (anuncio.precoCentavos == null ? null : anuncio.precoCentavos / 100);
+      setPreco(precoReais == null ? '' : String(precoReais));
       setConservacao(anuncio.estadoConservacao);
       setCategoriaId(String(anuncio.categoria.id));
       setLocalEntrega(anuncio.localEntrega);
@@ -88,6 +91,15 @@ export default function AnuncioEditar() {
   async function salvar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setErroLocal('');
+    if (fotos.length < 1 || fotos.length > 10) {
+      setErroLocal('O anúncio precisa ter de 1 a 10 fotos.');
+      return;
+    }
+    const capa = fotos[capaIndex];
+    if (!capa) {
+      setErroLocal('Escolha uma foto de capa.');
+      return;
+    }
     setSalvando(true);
 
     try {
@@ -103,18 +115,34 @@ export default function AnuncioEditar() {
         formData.append('preco', preco.trim().replace(',', '.'));
       }
 
-      // Envia as fotos novas
-      fotos.forEach((foto) => {
-        if (foto.arquivo) formData.append('fotos', foto.arquivo);
+      // Mantenha as imagens já cadastradas que não foram removidas no formulário.
+      const fotosMantidas = fotos.filter(foto => foto.id != null);
+      const fotosNovas = fotos.filter(foto => foto.arquivo != null);
+
+      fotosMantidas.forEach(foto => {
+        formData.append('fotosMantidas', String(foto.id));
       });
-      
-      formData.append('capaIndice', String(capaIndex));
+      fotosNovas.forEach(foto => {
+        formData.append('fotos', foto.arquivo!);
+      });
+
+      // A API recebe capaId para foto existente, ou índice APENAS entre as novas.
+      if (capa.id != null) {
+        formData.append('capaId', String(capa.id));
+      } else {
+        const indiceNova = fotosNovas.indexOf(capa);
+        if (indiceNova < 0) {
+          setErroLocal('A foto escolhida como capa está indisponível.');
+          return;
+        }
+        formData.append('capaIndice', String(indiceNova));
+      }
       const action = await dispatch(editarAnuncioThunk({ id: Number(id), form: formData }));
       
       if (editarAnuncioThunk.fulfilled.match(action)) {
         navigate(`/anuncios/${id}`);
       } else {
-        setErroLocal('Erro ao salvar o anúncio.');
+        setErroLocal(typeof action.payload === 'string' ? action.payload : 'Erro ao salvar o anúncio.');
       }
     } catch (err) {
       setErroLocal('Erro inesperado ao salvar.');
